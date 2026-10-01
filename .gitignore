@@ -1,0 +1,13 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+
+# macOS
+.DS_Store
+
+# Local, nao vai para a entrega
+CLAUDE.md
+*.pdf
