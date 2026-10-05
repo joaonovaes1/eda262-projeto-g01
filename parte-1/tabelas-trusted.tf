@@ -2,6 +2,7 @@ resource "aws_glue_catalog_table" "trusted_pagamentos" {
   name          = "trusted_pagamentos"
   database_name = module.lake.glue_database
   table_type    = "EXTERNAL_TABLE"
+  description   = "Grao: 1 linha = 1 pagamento (boleto + nota conciliados, ou documento avulso). Chave: id_pagamento."
 
   parameters = {
     "classification"      = "parquet"
