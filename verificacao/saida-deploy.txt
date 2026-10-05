@@ -1,0 +1,13 @@
+== Verificacao da Parte 1 ==
+PASSA  Buckets do lake (raw, trusted, athena-results)
+PASSA  Glue database eda262_g01_lake
+PASSA  Workgroup eda262-g01-wg com limite de bytes por consulta  (limite=1073741824 bytes)
+PASSA  Stack em modulo (parte-1 chama modules/lake)
+PASSA  Backend remoto: bucket eda262-g01-tfstate + lock DynamoDB eda262-g01-tflock
+PASSA  Workspace av1: state em s3://eda262-g01-tfstate/env:/av1/parte-1/terraform.tfstate
+PASSA  Schema no Terraform, sem Crawler  (tabelas no .tf=4, no Glue=4, crawlers=0)
+PASSA  Trusted modelada (Parquet) com grao declarado  (Grao: 1 linha = 1 pagamento (boleto + nota conciliados, ou documento avulso). Chave: id_pagamento.)
+PASSA  Raw com os 3 CSVs (documentos, fornecedores, pagadores)  (3 arquivo(s))
+PASSA  Prefixo eda262-g01 e as 3 tags nos recursos  (7 recursos)
+PASSA  Pergunta respondida no Athena  (80 linhas, 345140 bytes escaneados, ~US$ 0.000052)
+== 0 falha(s) ==
