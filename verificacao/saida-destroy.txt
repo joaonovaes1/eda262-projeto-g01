@@ -1,0 +1,7 @@
+== Verificacao pos-destroy ==
+PASSA  Nenhum bucket eda262-g01-* restante
+PASSA  Glue database eda262_g01_lake removido
+PASSA  Workgroup eda262-g01-wg removido
+PASSA  Tabela de lock eda262-g01-tflock removida
+PASSA  Nenhum recurso com a tag grupo=g01
+== 0 falha(s) ==
