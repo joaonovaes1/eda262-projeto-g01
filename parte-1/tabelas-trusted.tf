@@ -46,6 +46,10 @@ resource "aws_glue_catalog_table" "trusted_pagamentos" {
       type = "string"
     }
     columns {
+      name = "categoria_fornecedor"
+      type = "string"
+    }
+    columns {
       name = "valor"
       type = "decimal(12,2)"
     }

@@ -96,6 +96,10 @@ resource "aws_glue_catalog_table" "raw_fornecedores" {
       name = "tem_pix"
       type = "string"
     }
+    columns {
+      name = "categoria"
+      type = "string"
+    }
   }
 }
 

@@ -11,3 +11,5 @@ crash.log
 # Local, nao vai para a entrega
 CLAUDE.md
 *.pdf
+# Gerado por gerador/gerar.py (deterministico, semente 42)
+dados/
