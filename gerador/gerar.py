@@ -1,7 +1,8 @@
 """Gerador sintetico da camada raw do conformFin.
 
-Simula o que chega por e-mail (boletos e notas) e os dois cadastros
-(fornecedores e pagadores). Escreve 3 CSVs na ordem exata das colunas
+Simula o que chega pelos canais de entrada (e-mail, WhatsApp, portal e DDA:
+boletos, notas e contas de consumo) e os dois cadastros (fornecedores e
+pagadores). Escreve 3 CSVs na ordem exata das colunas
 das tabelas raw do Glue (OpenCSVSerde le por posicao).
 
 Uso: python3 gerador/gerar.py [--pagamentos 50000] [--semente 42] [--saida dados/raw]
@@ -20,7 +21,7 @@ FIM = date(2026, 12, 28)
 COLUNAS_DOCUMENTOS = [
     "id_documento", "id_mensagem", "recebido_em", "tipo_documento", "codigo",
     "numero_documento", "valor", "vencimento", "data_emissao",
-    "cnpj_fornecedor", "nome_fornecedor", "cnpj_pagador",
+    "cnpj_fornecedor", "nome_fornecedor", "cnpj_pagador", "canal",
 ]
 COLUNAS_FORNECEDORES = ["cnpj_fornecedor", "nome_fornecedor", "tem_pix", "categoria"]
 COLUNAS_PAGADORES = ["cnpj_pagador", "nome_filial"]
@@ -47,6 +48,16 @@ CONCESSIONARIAS = [
     ("Companhia de Saneamento", "2", (200, 4000)),
     ("Operadora de Telefonia", "4", (150, 1500)),
 ]
+# canal de entrada -> peso no sorteio. Sorteado por mensagem: documentos da
+# mesma mensagem chegam pelo mesmo canal.
+CANAIS = {"email": 55, "whatsapp": 15, "portal": 15, "dda": 15}
+# o que cada canal pode trazer (DDA so registra boleto de cobranca)
+CANAL_ACEITA = {
+    "email": {"boleto", "nfe", "nfse", "arrecadacao"},
+    "whatsapp": {"boleto", "nfe", "nfse"},
+    "portal": {"boleto", "nfe", "nfse", "arrecadacao"},
+    "dda": {"boleto"},
+}
 
 EMPRESAS = [
     ("Rede Atlantico", ["Recife Centro", "Boa Viagem", "Olinda", "Jaboatao", "Paulista", "Cabo"]),
@@ -169,6 +180,7 @@ class Caixa:
         self.docs = []
         self.n_doc = 0
         self.n_msg = 0
+        self.origem = {}  # mensagem do repetido -> mensagem do original
 
     def nova_mensagem(self, vencimento):
         self.n_msg += 1
@@ -189,7 +201,7 @@ class Caixa:
         ])
 
 
-def gerar_documentos(rng, pagadores, fornecedores, n_pagamentos):
+def gerar_documentos(rng, rng_canal, pagadores, fornecedores, n_pagamentos):
     caixa = Caixa(rng)
     dias = (FIM - INICIO).days
 
@@ -238,12 +250,35 @@ def gerar_documentos(rng, pagadores, fornecedores, n_pagamentos):
     for doc in originais:
         caixa.n_doc += 1
         caixa.n_msg += 1
+        caixa.origem[f"msg-{caixa.n_msg:07d}"] = doc[1]
         recebido = datetime.strptime(doc[2], "%Y-%m-%d %H:%M:%S") + timedelta(days=rng.randint(1, 4))
         caixa.docs.append([f"doc-{caixa.n_doc:07d}", f"msg-{caixa.n_msg:07d}",
                            recebido.strftime("%Y-%m-%d %H:%M:%S")] + doc[3:])
 
+    sortear_canais(rng_canal, caixa)
     caixa.docs.sort(key=lambda d: d[2])  # ordem de chegada
     return caixa.docs
+
+
+def sortear_canais(rng, caixa):
+    """Acrescenta o canal no fim de cada documento.
+
+    Usa um sorteador proprio, para o resto do dado sair igual ao da AV1.
+    O repetido chega por um canal diferente do original (ex.: o boleto veio
+    por e-mail e aparece de novo no DDA).
+    """
+    tipos = {}
+    for doc in caixa.docs:
+        tipos.setdefault(doc[1], set()).add(doc[3])
+
+    canal_da_msg = {}
+    for msg, tipos_msg in tipos.items():  # ordem de criacao: deterministico
+        excluir = canal_da_msg.get(caixa.origem.get(msg))
+        opcoes = [c for c in CANAIS if tipos_msg <= CANAL_ACEITA[c] and c != excluir]
+        canal_da_msg[msg] = rng.choices(opcoes, weights=[CANAIS[c] for c in opcoes])[0]
+
+    for doc in caixa.docs:
+        doc.append(canal_da_msg[doc[1]])
 
 
 # --- escrita -----------------------------------------------------------------
@@ -265,9 +300,10 @@ def main():
     args = p.parse_args()
 
     rng = random.Random(args.semente)
+    rng_canal = random.Random(args.semente + 1)
     pagadores = gerar_pagadores(rng)
     fornecedores = gerar_fornecedores(rng)
-    documentos = gerar_documentos(rng, pagadores, fornecedores, args.pagamentos)
+    documentos = gerar_documentos(rng, rng_canal, pagadores, fornecedores, args.pagamentos)
 
     escrever(args.saida / "pagadores" / "pagadores.csv", COLUNAS_PAGADORES,
              [[x["cnpj"], x["nome"]] for x in pagadores])
