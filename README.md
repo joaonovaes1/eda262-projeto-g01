@@ -12,10 +12,10 @@ Data Lake na AWS, 100% Terraform, sobre o dominio do conformFin (contas a pagar 
 gerador/gerar.py --> dados/raw/*.csv --(aws_s3_object)--> eda262-g01-lake-raw
                                                               |
                                           Glue: raw_documentos, raw_fornecedores, raw_pagadores (CSV)
-                                                              |  sql/01-carga-trusted.sql (INSERT INTO)
+                                                              |  sql/parte-1/01-carga-trusted.sql (INSERT INTO)
                                                               v
                                           eda262-g01-lake-trusted / Glue: trusted_pagamentos (Parquet)
-                                                              |  sql/02-pergunta.sql
+                                                              |  sql/parte-1/02-pergunta.sql
                                                               v
                                           Athena (workgroup eda262-g01-wg) --> eda262-g01-lake-athena-results
 ```
@@ -37,7 +37,7 @@ Todos os recursos levam as tags `turma=eda262`, `grupo=g01`, `projeto=engenharia
 | `modules/lake/` | Modulo reutilizavel: buckets por camada, Glue database e workgroup. |
 | `parte-1/` | Stack da AV1 (state remoto, workspace `av1`): chama o modulo, declara as tabelas e sobe os CSVs. |
 | `gerador/` | Gerador sintetico da camada raw (so biblioteca padrao do Python). |
-| `sql/` | Carga da trusted e consultas da pergunta. |
+| `sql/parte-1/` | Carga da trusted e consultas da pergunta. |
 
 ## Pre-requisitos
 
@@ -71,8 +71,8 @@ O passo 2 precisa vir antes do 3: o `aws_s3_object` le o hash dos CSVs no `plan`
 
 No Athena (console ou CLI), workgroup `eda262-g01-wg`:
 
-1. Rodar `sql/01-carga-trusted.sql` (raw -> trusted em Parquet).
-2. Rodar as consultas de `sql/02-pergunta.sql` (por filial, por empresa e por categoria).
+1. Rodar `sql/parte-1/01-carga-trusted.sql` (raw -> trusted em Parquet).
+2. Rodar as consultas de `sql/parte-1/02-pergunta.sql` (por filial, por empresa e por categoria).
 
 O `INSERT INTO` acrescenta linhas. Para recarregar a trusted, esvaziar antes:
 

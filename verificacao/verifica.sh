@@ -157,7 +157,7 @@ if [ "$estado" = "SUCCEEDED" ]; then
   resultado "$([ "$linhas" -gt 0 ]; echo $?)" "Pergunta respondida no Athena" \
     "$linhas linhas, $bytes bytes escaneados, ~US\$ $custo"
 else
-  resultado 1 "Pergunta respondida no Athena" "estado=$estado; rodou sql/01-carga-trusted.sql?"
+  resultado 1 "Pergunta respondida no Athena" "estado=$estado; rodou sql/parte-1/01-carga-trusted.sql?"
 fi
 
 echo "== $falhas falha(s) =="
