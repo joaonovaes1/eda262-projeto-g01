@@ -18,5 +18,6 @@ output "tabelas" {
     aws_glue_catalog_table.raw_fornecedores.name,
     aws_glue_catalog_table.raw_pagadores.name,
     aws_glue_catalog_table.trusted_pagamentos.name,
+    aws_glue_catalog_table.refined_contas_a_pagar.name,
   ]
 }
