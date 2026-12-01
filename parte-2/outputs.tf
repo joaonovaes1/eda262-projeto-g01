@@ -21,3 +21,8 @@ output "tabelas" {
     aws_glue_catalog_table.refined_contas_a_pagar.name,
   ]
 }
+
+output "papeis" {
+  description = "ARN dos papeis por camada (analista: refined; engenheiro: todas)"
+  value       = { for nome, p in aws_iam_role.papel : nome => p.arn }
+}
