@@ -1,0 +1,54 @@
+# Permissao por camada via Lake Formation (Parte 2)
+# Data: 01/12/2026 (us-east-1)
+
+## 1. Apply de parte-2/lake-formation.tf (workspace av2, sobre o lake ja de pe)
+$ cd parte-2 && terraform apply
+...
+Plan: 12 to add, 0 to change, 0 to destroy.
+...
+aws_iam_role.papel["analista"]: Creation complete after 1s [id=eda262-g01-analista]
+aws_iam_role.papel["engenheiro"]: Creation complete after 1s [id=eda262-g01-engenheiro]
+aws_iam_role_policy.papel["engenheiro"]: Creation complete after 1s [id=eda262-g01-engenheiro:eda262-g01-engenheiro-acesso]
+aws_iam_role_policy.papel["analista"]: Creation complete after 1s [id=eda262-g01-analista:eda262-g01-analista-acesso]
+aws_lakeformation_permissions.database["analista"]: Creation complete after 9s [id=1845865121]
+aws_lakeformation_permissions.database["engenheiro"]: Creation complete after 9s [id=3270280308]
+aws_lakeformation_permissions.engenheiro["trusted_pagamentos"]: Creation complete after 9s [id=98226746]
+aws_lakeformation_permissions.engenheiro["raw_fornecedores"]: Creation complete after 9s [id=2007412514]
+aws_lakeformation_permissions.engenheiro["raw_pagadores"]: Creation complete after 9s [id=1007024215]
+aws_lakeformation_permissions.engenheiro["raw_documentos"]: Creation complete after 9s [id=2426398066]
+aws_lakeformation_permissions.engenheiro["refined_contas_a_pagar"]: Creation complete after 9s [id=3807308202]
+aws_lakeformation_permissions.analista_refined: Creation complete after 9s [id=2391694644]
+
+Apply complete! Resources: 12 added, 0 changed, 0 destroyed.
+
+papeis = {
+  "analista" = "arn:aws:iam::<conta>:role/eda262-g01-analista"
+  "engenheiro" = "arn:aws:iam::<conta>:role/eda262-g01-engenheiro"
+}
+
+## 2. Prova: cada teste assume o papel (aws sts assume-role) e consulta no workgroup eda262-g01-wg
+# Formato: estado, bytes escaneados, motivo; depois as primeiras linhas do resultado
+== 1. analista -> refined
+SUCCEEDED	1096	None
+nome_filial	total
+Rede Atlantico - Recife Centro	628432.68
+Grupo Sertao - Caruaru	618430.51
+Rede Atlantico - Paulista	582964.13
+== 2. analista -> raw
+FAILED	0	TABLE_NOT_FOUND: line 1:19: Table 'awsdatacatalog.eda262_g01_lake.raw_documentos' does not exist
+== 3. engenheiro -> raw
+SUCCEEDED	19793967	None
+canal
+email
+== 4. analista -> S3 raw direto (sem Athena)
+aws: [ERROR]: An error occurred (AccessDenied) when calling the ListObjectsV2 operation: User: arn:aws:sts::<conta>:assumed-role/eda262-g01-analista/prova-lf is not authorized to perform: s3:ListBucket on resource: "arn:aws:s3:::eda262-g01-lake-raw" because no identity-based policy allows the s3:ListBucket action
+
+# Leitura:
+# 1. analista le a refined (permissao SELECT no Lake Formation + leitura do bucket refined no IAM)
+# 2. analista nao ve a raw: sem permissao, a tabela nem aparece no catalogo para ele
+# 3. a mesma consulta funciona com o papel engenheiro: a trava e do papel, nao da tabela
+# 4. a segunda trava (IAM) tambem barra o acesso direto ao arquivo
+# Consultas usadas:
+#   refined: SELECT nome_filial, sum(valor_total) AS total FROM eda262_g01_lake.refined_contas_a_pagar
+#            WHERE semana_vencimento = DATE '2026-11-23' GROUP BY 1 ORDER BY 2 DESC LIMIT 3
+#   raw:     SELECT canal FROM eda262_g01_lake.raw_documentos LIMIT 1

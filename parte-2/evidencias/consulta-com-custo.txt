@@ -1,0 +1,46 @@
+# Consulta no Athena com custo (Parte 2)
+# Data: 28/11/2026 (us-east-1, workgroup eda262-g01-wg)
+# Consultas: as 3 de sql/parte-2/03-pergunta.sql, na refined, filtradas pela particao
+#   1 = por filial, 1 semana (semana atual = 23/11/2026)  -> meta de custo: <= 102.400 bytes
+#   2 = por empresa, 8 semanas
+#   3 = por perfil do fornecedor, 8 semanas
+# Formato de cada cabecalho: estado, bytes escaneados (DataScannedInBytes), motivo
+# Custo: US$ 5/TB com minimo de 10 MB por consulta -> US$ 0,000052 cada
+
+== consulta 1: SUCCEEDED	1282	None
+nome_empresa    nome_filial                     total      conciliado  pendente   pct_pendente
+Rede Atlantico  Rede Atlantico - Paulista       582964.13  275051.80   307912.33  52.8
+Rede Atlantico  Rede Atlantico - Jaboatao       566874.75  343041.71   223833.04  39.5
+Grupo Sertao    Grupo Sertao - Garanhuns        523363.24  359464.88   163898.36  31.3
+Grupo Sertao    Grupo Sertao - Caruaru          618430.51  440533.23   177897.28  28.8
+Rede Atlantico  Rede Atlantico - Boa Viagem     444710.52  337958.72   106751.80  24.0
+Rede Atlantico  Rede Atlantico - Recife Centro  628432.68  492316.24   136116.44  21.7
+Grupo Sertao    Grupo Sertao - Petrolina        488526.46  389349.15   99177.31   20.3
+Rede Atlantico  Rede Atlantico - Cabo           472157.82  387517.95   84639.87   17.9
+Rede Atlantico  Rede Atlantico - Olinda         461816.89  381705.87   80111.02   17.3
+Grupo Sertao    Grupo Sertao - Serra Talhada    454875.54  413315.32   41560.22   9.1
+== consulta 2: SUCCEEDED	5606	None
+semana_vencimento  nome_empresa    total       pendente    pct_pendente
+2026-11-23         Grupo Sertao    2085195.75  482533.17   23.1
+2026-11-23         Rede Atlantico  3156956.79  939364.50   29.8
+2026-11-30         Grupo Sertao    2072335.44  610863.65   29.5
+2026-11-30         Rede Atlantico  3007065.00  1075181.61  35.8
+2026-12-07         Grupo Sertao    1743515.76  432681.75   24.8
+2026-12-07         Rede Atlantico  2897181.47  899390.58   31.0
+2026-12-14         Grupo Sertao    1997691.02  644131.35   32.2
+2026-12-14         Rede Atlantico  3359462.85  1051389.44  31.3
+2026-12-21         Grupo Sertao    1810316.73  482529.34   26.7
+2026-12-21         Rede Atlantico  2580234.84  655379.70   25.4
+2026-12-28         Grupo Sertao    317724.48   154211.07   48.5
+2026-12-28         Rede Atlantico  276504.21   89761.27    32.5
+== consulta 3: SUCCEEDED	7041	None
+categoria_fornecedor  pagamentos  total       pct_pendente
+manutencao            454         2851019.26  48.3
+consultoria           423         9020147.54  36.4
+tecnologia            385         3042263.24  27.1
+seguranca             512         7166754.08  22.5
+limpeza               294         1027885.55  17.3
+material              441         2078084.72  11.6
+utilidades            34          118029.95   0.0
+
+# Meta de custo: consulta 1 leu 1.282 bytes <= 102.400 -> CUMPRIDA

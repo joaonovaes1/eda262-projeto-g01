@@ -1,0 +1,52 @@
+# Cargas da Parte 2: idempotencia e backfill
+# Data: 28/11/2026, rodado da raiz do repositorio.
+# Na epoca o script da trusted se chamava ingestao/carregar-trusted.sh; depois foi
+# generalizado para ingestao/carregar.sh trusted|refined (mesma logica e mesma saida).
+# Cada linha "N particao(oes) apagada(s)" = pastas de semana apagadas no S3 antes do INSERT.
+
+## 1. Carga completa da trusted (primeira vez: nada a apagar)
+$ ./ingestao/carregar-trusted.sh 2025-01-01 2047-12-31
+2025-01-01 a 2025-12-31: 0 particao(oes) apagada(s), carga lida 59401210 bytes
+2026-01-01 a 2026-12-31: 0 particao(oes) apagada(s), carga lida 59401210 bytes
+2046-01-01 a 2046-12-31: 0 particao(oes) apagada(s), carga lida 59401210 bytes
+2047-01-01 a 2047-12-31: 0 particao(oes) apagada(s), carga lida 59401210 bytes
+resumo 2025-01-01 a 2047-12-31: 153 particoes, 50720 pagamentos, 50720 id_pagamento distintos, R$ 487226772.72
+# Unicidade: 50720 linhas = 50720 id_pagamento distintos
+
+## 2. Idempotencia: a mesma semana (30/11/2026) carregada duas vezes seguidas
+$ ./ingestao/carregar-trusted.sh 2026-11-30 2026-11-30
+2026-11-30 a 2026-11-30: 1 particao(oes) apagada(s), carga lida 59401210 bytes
+resumo 2026-11-30 a 2026-11-30: 1 particoes, 485 pagamentos, 485 id_pagamento distintos, R$ 5079400.44
+$ ./ingestao/carregar-trusted.sh 2026-11-30 2026-11-30
+2026-11-30 a 2026-11-30: 1 particao(oes) apagada(s), carga lida 59401210 bytes
+resumo 2026-11-30 a 2026-11-30: 1 particoes, 485 pagamentos, 485 id_pagamento distintos, R$ 5079400.44
+# Mesmo resumo nas duas execucoes (com INSERT INTO puro, sem apagar antes, seriam 970)
+
+## 3. Backfill de marco/2025 (5 semanas) e conferencia do total
+$ ./ingestao/carregar-trusted.sh 2025-03-01 2025-03-31
+2025-03-01 a 2025-03-31: 5 particao(oes) apagada(s), carga lida 59401210 bytes
+resumo 2025-03-01 a 2025-03-31: 5 particoes, 2412 pagamentos, 2412 id_pagamento distintos, R$ 23186305.73
+$ ./ingestao/carregar-trusted.sh 2025-01-01 2047-12-31
+2025-01-01 a 2025-12-31: 52 particao(oes) apagada(s), carga lida 59401210 bytes
+2026-01-01 a 2026-12-31: 52 particao(oes) apagada(s), carga lida 59401210 bytes
+2046-01-01 a 2046-12-31: 1 particao(oes) apagada(s), carga lida 59401210 bytes
+2047-01-01 a 2047-12-31: 48 particao(oes) apagada(s), carga lida 59401210 bytes
+resumo 2025-01-01 a 2047-12-31: 153 particoes, 50720 pagamentos, 50720 id_pagamento distintos, R$ 487226772.72
+# O backfill so tocou as 5 semanas de marco; o total geral seguiu 50720 / R$ 487226772.72
+
+## 4. Carga completa da refined
+$ ./ingestao/carregar.sh refined 2025-01-01 2047-12-31
+2025-01-01 a 2025-12-31: 0 particao(oes) apagada(s), carga lida 190881 bytes
+2026-01-01 a 2026-12-31: 0 particao(oes) apagada(s), carga lida 188362 bytes
+2046-01-01 a 2046-12-31: 0 particao(oes) apagada(s), carga lida 789 bytes
+2047-01-01 a 2047-12-31: 0 particao(oes) apagada(s), carga lida 12754 bytes
+resumo refined 2025-01-01 a 2047-12-31: 153 particoes, 14484 linhas, 50720 pagamentos, R$ 487226772.72
+# refined = trusted: 50720 pagamentos e R$ 487226772.72
+
+## 5. Idempotencia da refined (semana 30/11/2026, duas vezes)
+$ ./ingestao/carregar.sh refined 2026-11-30 2026-11-30
+2026-11-30 a 2026-11-30: 1 particao(oes) apagada(s), carga lida 4154 bytes
+resumo refined 2026-11-30 a 2026-11-30: 1 particoes, 138 linhas, 485 pagamentos, R$ 5079400.44
+$ ./ingestao/carregar.sh refined 2026-11-30 2026-11-30
+2026-11-30 a 2026-11-30: 1 particao(oes) apagada(s), carga lida 4154 bytes
+resumo refined 2026-11-30 a 2026-11-30: 1 particoes, 138 linhas, 485 pagamentos, R$ 5079400.44

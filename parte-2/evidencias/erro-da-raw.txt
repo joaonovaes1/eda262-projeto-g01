@@ -1,0 +1,23 @@
+# Erro em reais de responder a pergunta direto na raw (sem engenharia)
+# Data: 01/12/2026
+# Medido LOCALMENTE, em Python, sobre dados/raw/documentos/documentos.csv: o mesmo arquivo
+# (gerador/gerar.py, semente 42) que o aws_s3_object subiu para a raw. Nao foi rodado no Athena
+# porque o acesso a conta foi cortado; o criterio 15 do verificacao/verifica.sh faz a mesma conta
+# no Athena para a semana de 23/11/2026.
+# Regra: valor BR -> decimal; repetido = mesmo codigo (linha digitavel ou chave) ja visto antes.
+
+linhas 86874 tipos {'nfe': 8670, 'boleto': 41774, 'nfse': 35674, 'arrecadacao': 756}
+soma raw 818488379.62
+repetidos 4136 38155363.42
+sem repetidos 780333016.20
+2026-11-23 raw 9091728.15 raw sem repetidos 8630418.49
+2026-11-30 raw 8532342.68 raw sem repetidos 8090154.77
+
+# Comparacao com a trusted/refined (cargas-idempotencia-backfill.txt):
+#   total correto (trusted = refined)        R$ 487.226.772,72
+#   soma direto na raw                       R$ 818.488.379,62
+#   diferenca                                R$ 331.261.606,90  (+68,0%)
+#     documentos repetidos entre canais      R$  38.155.363,42
+#     boleto e nota do mesmo pagamento       R$ 293.106.243,48  (780.333.016,20 - 487.226.772,72)
+#
+#   semana de 30/11/2026: raw R$ 8.532.342,68 vs trusted R$ 5.079.400,44 (+68,0%)
