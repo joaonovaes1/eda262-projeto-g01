@@ -158,3 +158,10 @@ Cada decisao traz o numero que a sustenta. Parte 1 (AV1) medida em 04/10/2026; P
 - **Decisao:** (A). Dois papeis: `eda262-g01-analista` le so a refined; `eda262-g01-engenheiro` le raw, trusted e refined. `data_lake_settings` fica de fora porque substitui a lista de administradores da conta inteira; (B) fica de fora porque gravar num bucket registrado exige `DATA_LOCATION_ACCESS`, concedido so pelo administrador, o que quebraria a carga.
 - **Numero:** 12 recursos. Analista: SELECT na refined **SUCCEEDED** (1.096 bytes); na raw **TABLE_NOT_FOUND** (sem permissao, a tabela nem aparece); leitura direta do bucket raw **AccessDenied**. Engenheiro: SELECT na raw SUCCEEDED (19.793.967 bytes). Criterios 11 a 14.
 - **Pre-requisito:** o Lake Formation precisa estar no modo em que tabelas novas nao ficam abertas a todo IAM (sem `IAM_ALLOWED_PRINCIPALS`); e o caso da conta do projeto, e o criterio 11 confere.
+
+## 21. Transformacao em SQL no Athena, e nao em Glue Job
+
+- **Contexto:** o Glue tem duas partes: o Data Catalog (tabelas e particoes) e os Jobs (transformacao em Spark). A carga precisa limpar, conciliar e gravar Parquet particionado.
+- **Alternativas:** Glue Job (Spark) / `INSERT INTO` no Athena, disparado por script (`ingestao/carregar.sh`).
+- **Decisao:** Glue so como catalogo (5 tabelas e as particoes); a transformacao e SQL no Athena (`sql/parte-2/01` e `02`). O script apenas apaga as particoes do intervalo, dispara o SQL pelo AWS CLI e imprime o resumo. Hoje a carga e disparada a mao; em producao, o mesmo SQL seria agendado (EventBridge, Step Functions ou Glue Workflow).
+- **Numero:** a carga da trusted le 59.401.210 bytes por ano, ~US$ 0,0003; a da refined, ~190.000 bytes (paga o minimo, US$ 0,000052). Um Glue Job Spark cobra US$ 0,44 por DPU-hora com no minimo 2 DPUs e 1 minuto por execucao (~US$ 0,015, cerca de 50x a carga no Athena; preco de tabela em us-east-1) e leva de 1 a 2 minutos so para subir o cluster, para processar 19.793.967 bytes de CSV. O mesmo SQL testado no console e o que roda na carga.
